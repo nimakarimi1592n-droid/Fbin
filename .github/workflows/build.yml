@@ -1,0 +1,48 @@
+name: NIMA1592 PS4 INFO Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Project
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 make
+
+      - name: Checkout PS4 SDK
+        uses: actions/checkout@v4
+        with:
+          repository: ps4-payload-dev/sdk
+          path: sdk
+
+      - name: Install PS4 SDK
+        run: |
+          make -C sdk DESTDIR=/opt/ps4-payload-sdk install
+          echo "PS4_PAYLOAD_SDK=/opt/ps4-payload-sdk" >> $GITHUB_ENV
+
+      - name: Build Payload
+        run: |
+          make clean
+          make all
+
+      - name: Check Output
+        run: |
+          file NIMA1592_INFO.elf
+          readelf -h NIMA1592_INFO.elf
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NIMA1592-PS4-INFO
+          path: NIMA1592_INFO.elf
+          if-no-files-found: error
